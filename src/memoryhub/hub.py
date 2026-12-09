@@ -62,7 +62,11 @@ def read_registry() -> list[str]:
     path = registry_path()
     if not path.is_file():
         return []
-    return [str(p) for p in tomllib.loads(path.read_text()).get("hubs", [])]
+    try:
+        registry = tomllib.loads(path.read_text())
+    except tomllib.TOMLDecodeError as e:
+        raise MhError(f"invalid hub registry at {path}; fix the TOML syntax and retry") from e
+    return [str(p) for p in registry.get("hubs", [])]
 
 
 def write_registry(paths: list[str]) -> None:
