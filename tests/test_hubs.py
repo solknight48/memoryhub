@@ -19,6 +19,21 @@ def test_hubs_listing_and_prune(mh, ws, project):
     assert "gone" not in p.stdout
 
 
+def test_hubs_reports_invalid_registry_without_rewriting_it(mh, ws, project):
+    registry = ws["home"] / ".config" / "memoryhub" / "hubs.toml"
+    registry.parent.mkdir(parents=True)
+    invalid = "hubs = [\n"
+    registry.write_text(invalid)
+
+    for args in [(), ("--prune",)]:
+        p = mh("hubs", *args, cwd=project, check=1)
+        assert "invalid hub registry" in p.stderr
+        assert str(registry) in p.stderr
+        assert "fix the TOML syntax" in p.stderr
+        assert "Traceback" not in p.stderr
+        assert registry.read_text() == invalid
+
+
 def test_skill_install(mh, ws, project):
     # a HOME with no agent at all: nothing written, a hint instead
     p = mh("skill", "install", cwd=project, check=0)
